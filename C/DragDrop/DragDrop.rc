@@ -1,0 +1,19 @@
+// SftBox/DLL 6.0 - DragDrop sample
+#include <windows.h>
+#include "resource.h"
+
+IDI_APP                 ICON                    "Res\\app.ico"
+IDC_DRAG                CURSOR                  "Res\\Drag.cur"
+
+IDD_MAIN DIALOGEX 0, 0, 300, 176
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "SftBox/DLL - Drag & Drop"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "Drag an item from one list to the other to move it. Select text in an edit portion and drag it to the other list to copy it.",IDC_STATIC,10,8,280,18
+    LTEXT           "&Available:",IDC_STATIC,10,32,130,10
+    CONTROL         "",IDC_AVAILABLE,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_TABSTOP | 0x1000,10,44,130,100
+    LTEXT           "&Selected:",IDC_STATIC,160,32,130,10
+    CONTROL         "",IDC_SELECTED,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_TABSTOP | 0x1000,160,44,130,100
+    PUSHBUTTON      "Close",IDCANCEL,246,154,44,14
+END

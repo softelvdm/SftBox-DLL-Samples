@@ -1,0 +1,24 @@
+// SftBox/DLL 6.0 - DataInput sample
+#include <windows.h>
+#include "resource.h"
+
+IDI_APP                 ICON                    "Res\\app.ico"
+
+IDD_MAIN DIALOGEX 0, 0, 330, 150
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "SftBox/DLL - Data Input"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "&State:",IDC_STATIC,10,12,40,10
+    CONTROL         "",IDC_STATE,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x1100,62,10,110,14
+    LTEXT           "Type a state name - it is completed as you type. Click a column title to sort.",IDC_STATIC,182,9,138,18
+    LTEXT           "A&bbreviation:",IDC_STATIC,10,38,48,10
+    CONTROL         "",IDC_ABBR,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x1100,62,36,40,14
+    LTEXT           "The same list, with the second column as edit and search column.",IDC_STATIC,182,35,138,18
+    LTEXT           "&City:",IDC_STATIC,10,64,40,10
+    CONTROL         "",IDC_CITY,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_TABSTOP | 0x1100,62,62,110,14
+    PUSHBUTTON      "&Add",IDC_ADD,182,62,40,14
+    LTEXT           "Add keeps the cities entered, most recent first.",IDC_STATIC,228,61,92,18
+    LTEXT           "",IDC_STATUS,10,92,310,10,SS_NOPREFIX
+    PUSHBUTTON      "Close",IDCANCEL,276,128,44,14
+END

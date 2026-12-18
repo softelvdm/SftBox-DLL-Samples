@@ -1,0 +1,20 @@
+// SftBox/DLL 6.0 - Fonts sample
+#include <windows.h>
+#include "resource.h"
+
+IDI_APP                 ICON                    "Res\\app.ico"
+
+IDD_MAIN DIALOGEX 0, 0, 396, 162
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "SftBox/DLL - Fonts"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "Font names, styles and sizes are added by SftBox/DLL. Click a column title to sort; Printer shows the fonts of a printer.",IDC_STATIC,6,9,260,18
+    CONTROL         "",IDC_FONTS,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x220,6,35,263,14
+    CONTROL         "",IDC_FONTSTYLE,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x100,273,35,64,14
+    CONTROL         "",IDC_FONTSIZE,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x100,341,35,45,14
+    LTEXT           "",IDC_SAMPLE,76,74,188,56,NOT WS_VISIBLE | WS_DISABLED
+    CONTROL         "",IDC_STATIC,"Static",SS_GRAYFRAME,72,71,196,62
+    PUSHBUTTON      "&Printer...",IDC_PRINTER,286,140,50,14
+    PUSHBUTTON      "Close",IDCANCEL,342,140,44,14
+END

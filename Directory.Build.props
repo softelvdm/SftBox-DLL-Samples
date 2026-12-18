@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <SftBoxDLLDir Condition="'$(SftBoxDLLDir)' == ''">$(MSBuildProgramFiles32)\Softelvdm\SftBox DLL 6.0</SftBoxDLLDir>
+  </PropertyGroup>
+</Project>

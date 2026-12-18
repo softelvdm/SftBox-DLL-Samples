@@ -1,0 +1,19 @@
+// SftBox/DLL 6.0 - ItemImages sample
+#include <windows.h>
+#include "resource.h"
+
+IDI_APP                 ICON                    "Res\\app.ico"
+
+IDD_MAIN DIALOGEX 0, 0, 320, 96
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "SftBox/DLL - Item Images"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "&Folder:",IDC_STATIC,10,12,36,10
+    CONTROL         "",IDC_FOLDERS,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x200,50,10,110,14
+    LTEXT           "A hierarchy with default item pictures and expand/collapse buttons.",IDC_STATIC,170,9,140,18
+    LTEXT           "&Device:",IDC_STATIC,10,38,36,10
+    CONTROL         "",IDC_DEVICES,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x200,50,36,110,14
+    LTEXT           "A picture for each item and a picture on the dropdown button.",IDC_STATIC,170,35,140,18
+    PUSHBUTTON      "Close",IDCANCEL,266,74,44,14
+END

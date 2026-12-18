@@ -1,0 +1,19 @@
+// SftBox/DLL 6.0 - Colors sample
+#include <windows.h>
+#include "resource.h"
+
+IDI_APP                 ICON                    "Res\\app.ico"
+
+IDD_MAIN DIALOGEX 0, 0, 300, 150
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "SftBox/DLL - Colors"
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "Each item shows a color sample as cell picture. The first item opens the color dialog.",IDC_STATIC,10,8,280,18
+    LTEXT           "&Background:",IDC_STATIC,10,34,50,10
+    CONTROL         "",IDC_BACKGROUND,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x200,64,32,110,14
+    LTEXT           "&Text:",IDC_STATIC,10,54,50,10
+    CONTROL         "",IDC_TEXT,"SftBoxControl60",WS_BORDER | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | 0x200,64,52,110,14
+    CTEXT           "AaBbCcYyZz",IDC_PREVIEW,10,76,280,42,SS_CENTERIMAGE | WS_BORDER
+    PUSHBUTTON      "Close",IDCANCEL,246,128,44,14
+END
