@@ -124,6 +124,7 @@ static void InitStates(HWND hwndBox, int editColumn)
     SftBox_SetDisableNoScroll(hwndBox, TRUE);   // Scroll bars always shown, needed for the sizing box
     SftBox_SetShowResizer(hwndBox, TRUE);       // The user can resize the dropdown
     SftBox_SetDarkMode(hwndBox, SFTBOX_DARKMODE_AUTO);
+    SftBox_SetPixelScaling(hwndBox, SFTBOX_PIXELSCALING_STRETCH);// Column widths are for 96 DPI
 
     // The edit portion shows and searches this column.
     SftBox_SetEditSearchColumn(hwndBox, editColumn);

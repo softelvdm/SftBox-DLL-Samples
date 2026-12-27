@@ -153,6 +153,7 @@ void CMainDlg::InitStates(CSftBox& box, int editColumn)
     box.SetDisableNoScroll(TRUE);       // Scroll bars always shown, needed for the sizing box
     box.SetShowResizer(TRUE);           // The user can resize the dropdown
     box.SetDarkMode(SFTBOX_DARKMODE_AUTO);
+    box.SetPixelScaling(SFTBOX_PIXELSCALING_STRETCH);// Column widths are for 96 DPI
 
     // The edit portion shows and searches this column.
     box.SetEditSearchColumn(editColumn);

@@ -121,6 +121,9 @@ void CMainDlg::InitColorList(CSftBox& box, COLORREF custom, COLORREF selected)
     box.SetDisableNoScroll(TRUE);       // Scroll bars always shown, needed for the sizing box
     box.SetShowResizer(TRUE);           // The user can resize the dropdown
     box.SetDarkMode(SFTBOX_DARKMODE_AUTO);
+    // Column widths and color samples are for 96 DPI
+    box.SetPixelScaling(SFTBOX_PIXELSCALING_STRETCH);
+    box.SetImageScaling(SFTBOX_IMAGESCALING_STRETCH);
 
     // Register the size of the cell pictures before adding items.
     // All pictures in the cells of a control are the same size.

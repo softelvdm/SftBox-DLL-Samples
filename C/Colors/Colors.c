@@ -109,6 +109,9 @@ static void InitColorList(HWND hwndBox, COLORREF custom, COLORREF selected)
     SftBox_SetDisableNoScroll(hwndBox, TRUE);   // Scroll bars always shown, needed for the sizing box
     SftBox_SetShowResizer(hwndBox, TRUE);       // The user can resize the dropdown
     SftBox_SetDarkMode(hwndBox, SFTBOX_DARKMODE_AUTO);
+    // Column widths and color samples are for 96 DPI
+    SftBox_SetPixelScaling(hwndBox, SFTBOX_PIXELSCALING_STRETCH);
+    SftBox_SetImageScaling(hwndBox, SFTBOX_IMAGESCALING_STRETCH);
 
     // Register the size of the cell pictures before adding items.
     // All pictures in the cells of a control are the same size.

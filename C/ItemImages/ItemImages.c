@@ -6,6 +6,7 @@
 
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 #include "SftBox.h"                     /* SftBox/DLL Header File */
 
@@ -37,27 +38,35 @@ static const SHSTOCKICONID m_aIconIds[ICON_COUNT] = {
 
 static HICON m_ahIcons[ICON_COUNT];
 
-static void LoadIcons(void)
+// Windows' own icons are available in every size, so they are sharp at any DPI.
+static HICON LoadStockIcon(SHSTOCKICONID id, int size)
 {
-    int i;
-    for (i = 0 ; i < ICON_COUNT ; ++i) {
-        SHSTOCKICONINFO sii;
-        memset(&sii, 0, sizeof(sii));
-        sii.cbSize = sizeof(sii);
-        if (SUCCEEDED(SHGetStockIconInfo(m_aIconIds[i], SHGSI_ICON | SHGSI_SMALLICON, &sii)))
-            m_ahIcons[i] = sii.hIcon;
-    }
+    SHSTOCKICONINFO sii;
+    HICON hIcon = NULL;
+
+    memset(&sii, 0, sizeof(sii));
+    sii.cbSize = sizeof(sii);
+    if (SUCCEEDED(SHGetStockIconInfo(id, SHGSI_ICONLOCATION, &sii)))
+        SHDefExtractIconW(sii.szPath, sii.iIcon, 0, &hIcon, NULL, (UINT) size);
+    return hIcon;
 }
 
-static void FreeIcons(void)
+static void LoadIcons(int dpi)
+{
+    int i;
+    for (i = 0 ; i < ICON_COUNT ; ++i)
+        m_ahIcons[i] = LoadStockIcon(m_aIconIds[i], MulDiv(16, dpi, 96));
+}
+
+static void FreeIcons(HICON* ahIcons)
 {
     // Pictures are owned by the application and can be deleted
-    // once the controls using them have been destroyed.
+    // once the controls no longer use them.
     int i;
     for (i = 0 ; i < ICON_COUNT ; ++i) {
-        if (m_ahIcons[i])
-            DestroyIcon(m_ahIcons[i]);
-        m_ahIcons[i] = NULL;
+        if (ahIcons[i])
+            DestroyIcon(ahIcons[i]);
+        ahIcons[i] = NULL;
     }
 }
 
@@ -91,7 +100,7 @@ static const FOLDERITEM m_aFolders[] = {
 };
 #define FOLDER_COUNT (sizeof(m_aFolders) / sizeof(m_aFolders[0]))
 
-static void InitFolders(HWND hwndBox)
+static void SetFolderPictures(HWND hwndBox)
 {
     SFT_PICTURE aThreeItemPictures[3];
     int i;
@@ -107,6 +116,20 @@ static void InitFolders(HWND hwndBox)
     Sft_SetPictureIcon(&aThreeItemPictures[2], m_ahIcons[ICON_DOCUMENT]);  /* Leaf picture */
     SftBox_SetPictures(hwndBox, aThreeItemPictures);
 
+    for (i = 0 ; i < FOLDER_COUNT ; ++i) {
+        if (m_aFolders[i].icon >= 0) {
+            SFT_PICTURE Picture;
+            Sft_InitPicture(&Picture);
+            Sft_SetPictureIcon(&Picture, m_ahIcons[m_aFolders[i].icon]);
+            SftBox_SetItemPicture(hwndBox, i, &Picture);// Override the default item picture
+        }
+    }
+}
+
+static void InitFolders(HWND hwndBox)
+{
+    int i;
+
     SftBox_SetTreeLineStyle(hwndBox, SFTBOX_TREELINE_AUTOMATIC);// Dotted or invisible tree lines, following the Windows theme
     SftBox_SetShowButtons(hwndBox, TRUE);       // Expand/collapse buttons (level 1..n)
     SftBox_SetShowButton0(hwndBox, TRUE);       // Expand/collapse buttons (level 0)
@@ -119,13 +142,8 @@ static void InitFolders(HWND hwndBox)
     for (i = 0 ; i < FOLDER_COUNT ; ++i) {
         LONG index = SftBox_AddString(hwndBox, m_aFolders[i].lpszText);
         SftBox_SetItemLevel(hwndBox, index, m_aFolders[i].level);
-        if (m_aFolders[i].icon >= 0) {
-            SFT_PICTURE Picture;
-            Sft_InitPicture(&Picture);
-            Sft_SetPictureIcon(&Picture, m_ahIcons[m_aFolders[i].icon]);
-            SftBox_SetItemPicture(hwndBox, index, &Picture);// Override the default item picture
-        }
     }
+    SetFolderPictures(hwndBox);
 
     // Collapse the top level items
     for (i = 0 ; i < FOLDER_COUNT ; ++i) {
@@ -171,18 +189,10 @@ static void InitColumn(LPSFTBOX_COLUMN lpCol, int position, int width, LPCTSTR l
     lpCol->realPos = lpCol->dispPos = position;
 }
 
-static void InitDevices(HWND hwndBox)
+static void SetDevicePictures(HWND hwndBox)
 {
-    SFTBOX_COLUMN aCols[2];
     SFT_PICTURE Picture;
     int i;
-
-    InitColumn(&aCols[0], 0, 90, TEXT("Name"));
-    InitColumn(&aCols[1], 1, 100, TEXT("Type"));
-    SftBox_SetColumns(hwndBox, 2, aCols);
-    SftBox_SetShowHeaderDropDown(hwndBox, TRUE);// Column titles in the dropdown only
-    SftBox_SetDropDownOptimalWidth(hwndBox, TRUE);// The dropdown is as wide as its columns
-    SftBox_SetDarkMode(hwndBox, SFTBOX_DARKMODE_AUTO);
 
     // A picture instead of the arrow on the dropdown button
     Sft_InitPicture(&Picture);
@@ -196,12 +206,30 @@ static void InitDevices(HWND hwndBox)
     SftBox_SetItemPicture(hwndBox, -1, &Picture);
 
     for (i = 0 ; i < DEVICE_COUNT ; ++i) {
-        LONG index = SftBox_AddString(hwndBox, m_aDevices[i].lpszText);
-        SftBox_SetText(hwndBox, index, 1, m_aDevices[i].lpszType);
         Sft_InitPicture(&Picture);
         Sft_SetPictureIcon(&Picture, m_ahIcons[m_aDevices[i].icon]);
-        SftBox_SetItemPicture(hwndBox, index, &Picture);
+        SftBox_SetItemPicture(hwndBox, i, &Picture);
     }
+}
+
+static void InitDevices(HWND hwndBox)
+{
+    SFTBOX_COLUMN aCols[2];
+    int i;
+
+    InitColumn(&aCols[0], 0, 75, TEXT("Name"));
+    InitColumn(&aCols[1], 1, 100, TEXT("Type"));
+    SftBox_SetColumns(hwndBox, 2, aCols);
+    SftBox_SetShowHeaderDropDown(hwndBox, TRUE);// Column titles in the dropdown only
+    SftBox_SetDropDownOptimalWidth(hwndBox, TRUE);// The dropdown is as wide as its columns
+    SftBox_SetDarkMode(hwndBox, SFTBOX_DARKMODE_AUTO);
+    SftBox_SetPixelScaling(hwndBox, SFTBOX_PIXELSCALING_STRETCH);// Column widths are for 96 DPI
+
+    for (i = 0 ; i < DEVICE_COUNT ; ++i) {
+        LONG index = SftBox_AddString(hwndBox, m_aDevices[i].lpszText);
+        SftBox_SetText(hwndBox, index, 1, m_aDevices[i].lpszType);
+    }
+    SetDevicePictures(hwndBox);
 
     SftBox_RecalcHorizontalExtent(hwndBox, 0);
     SftBox_SetCurSel(hwndBox, 0);
@@ -222,6 +250,24 @@ static void ExpandCollapse(HWND hwndBox)
 }
 
 /**********************************************************************/
+/*                       Changing the Monitor                         */
+/**********************************************************************/
+
+// The dialog was moved to a monitor with another DPI, so the pictures
+// are needed in another size.
+
+static void ReloadPictures(HWND hwndDlg, int dpi)
+{
+    HICON ahOldIcons[ICON_COUNT];
+
+    memcpy(ahOldIcons, m_ahIcons, sizeof(ahOldIcons));
+    LoadIcons(dpi);
+    SetFolderPictures(GetDlgItem(hwndDlg, IDC_FOLDERS));
+    SetDevicePictures(GetDlgItem(hwndDlg, IDC_DEVICES));
+    FreeIcons(ahOldIcons);
+}
+
+/**********************************************************************/
 /*                           Dialog Proc                              */
 /**********************************************************************/
 
@@ -230,6 +276,7 @@ INT_PTR CALLBACK MainDialogProc(HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lP
     switch (msg) {
     case WM_INITDIALOG:
         SendMessage(hwndDlg, WM_SETICON, ICON_BIG, (LPARAM)LoadIcon(g_hInst, MAKEINTRESOURCE(IDI_APP)));
+        LoadIcons(SftBox_GetDPI(GetDlgItem(hwndDlg, IDC_FOLDERS)));
         InitFolders(GetDlgItem(hwndDlg, IDC_FOLDERS));
         InitDevices(GetDlgItem(hwndDlg, IDC_DEVICES));
         SftDarkMode_ApplyToDialog(hwndDlg);
@@ -245,6 +292,13 @@ INT_PTR CALLBACK MainDialogProc(HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lP
             case SFTBOXN_LBUTTONDOWN_BUTTON:    // expand/collapse button clicked
             case SFTBOXN_LBUTTONDBLCLK_BUTTON:
                 ExpandCollapse((HWND) lParam);
+                return TRUE;
+            }
+            break;
+        case IDC_DEVICES:
+            // both combo boxes report the new DPI, one is enough to load the pictures
+            if (HIWORD(wParam) == SFTBOXN_DPI_CHANGED) {
+                ReloadPictures(hwndDlg, SftBox_GetDPI((HWND) lParam));
                 return TRUE;
             }
             break;
@@ -272,9 +326,8 @@ int PASCAL WinMain(HINSTANCE hinst, HINSTANCE hinstPrev, LPSTR lpszCmdLine, int 
     SftDarkMode_Init();                 /* Dark mode support */
     SftBox_RegisterApp(hinst);          /* Register with SftBox/DLL */
 
-    LoadIcons();
     DialogBox(g_hInst, MAKEINTRESOURCE(IDD_MAIN), NULL, MainDialogProc);
-    FreeIcons();
+    FreeIcons(m_ahIcons);
 
     SftBox_UnregisterApp(hinst);        /* Unregister from SftBox/DLL */
 

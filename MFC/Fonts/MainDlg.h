@@ -34,6 +34,7 @@ protected:
     void InitControls();
     void EqualizeHeights();
     void AddFonts();
+    void SetSampleFonts();
     void AddStyles(LPCTSTR lpszFont);
     void AddSizes(LPCTSTR lpszFont);
     void SortFonts();
@@ -57,6 +58,8 @@ protected:
     afx_msg void OnSizesEditChange();
     afx_msg void OnSizesColumn();
     afx_msg void OnPrinter();
+    afx_msg LRESULT OnDpiChanged(WPARAM wParam, LPARAM lParam);
+    afx_msg LRESULT OnAppDpiChanged(WPARAM wParam, LPARAM lParam);
     DECLARE_MESSAGE_MAP()
 };
 

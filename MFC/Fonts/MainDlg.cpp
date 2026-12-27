@@ -14,6 +14,13 @@
 static char BASED_CODE THIS_FILE[] = __FILE__;
 #endif
 
+#ifndef WM_DPICHANGED
+#define WM_DPICHANGED       0x02E0
+#endif
+#define WM_APP_DPICHANGED   (WM_APP + 1)
+
+#define SAMPLE_HEIGHT       15          // height of the font samples in the list, for 96 DPI
+
 /////////////////////////////////////////////////////////////////////////////
 // Sorting
 
@@ -65,6 +72,8 @@ static void InitColumn(LPSFTBOX_COLUMN lpCol, int position, int width, LPCTSTR l
 
 BEGIN_MESSAGE_MAP(CMainDlg, CDialog)
     ON_WM_PAINT()
+    ON_MESSAGE(WM_DPICHANGED, OnDpiChanged)
+    ON_MESSAGE(WM_APP_DPICHANGED, OnAppDpiChanged)
     ON_CONTROL(SFTBOXN_SELCHANGE, IDC_FONTS, OnFontsSelChange)
     ON_CONTROL(SFTBOXN_MAIN_NOTIFICATION(SFTBOXN_LBUTTONDOWN_COLUMN), IDC_FONTS, OnFontsColumn)
     ON_CONTROL(SFTBOXN_SELENDOK, IDC_FONTS, OnFontsSelEnd)
@@ -153,6 +162,38 @@ void CMainDlg::SortSizes()
 /////////////////////////////////////////////////////////////////////////////
 // Data
 
+// The second column shows each font name using the font itself. The font handle
+// is saved as cell font and deleted in FontsDeleteCallback.
+void CMainDlg::SetSampleFonts()
+{
+    LONG total = m_Fonts.GetCount();
+    int height = MulDiv(SAMPLE_HEIGHT, m_Fonts.GetDPI(), 96);
+
+    for (LONG index = 0 ; index < total ; ++index) {
+        SFTBOX_CELLINFOPARM CellParm;
+        TCHAR szFont[LF_FACESIZE];
+
+        if (m_Fonts.GetTextLength(index, 0) >= LF_FACESIZE)
+            continue;
+        m_Fonts.GetText(index, 0, szFont);
+
+        CellParm.index = index;
+        CellParm.iCol = 1;
+        m_Fonts.GetCellInfo(&CellParm);
+        HFONT hOldFont = CellParm.Cell.hFont;
+        CellParm.Cell.hFont = CreateFont(height, 0, 0, 0, FW_NORMAL, 0, 0, 0,
+                    DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DRAFT_QUALITY, 0x4|DEFAULT_PITCH, szFont);
+        m_Fonts.SetCellInfo(&CellParm);
+        if (hOldFont)
+            DeleteObject(hOldFont);
+    }
+
+    // Make column widths optimal
+    m_Fonts.MakeColumnOptimal(-1, 0);
+    // recalc best width for horizontal scrolling
+    m_Fonts.RecalcHorizontalExtent(-1);
+}
+
 void CMainDlg::AddFonts()
 {
     // clear (in case of refresh)
@@ -162,39 +203,17 @@ void CMainDlg::AddFonts()
     // printer, the fonts of the display are added.
     m_Fonts.Fonts(-1, TRUE, m_hDC, SFTBOX_FONT_ALL);
 
-    // Get the default font height
-    TEXTMETRIC tm;
-    {
-        CClientDC dc(&m_Fonts);
-        dc.GetTextMetrics(&tm);
-    }
-
-    // The second column shows each font name using the font itself
     LONG total = m_Fonts.GetCount();
     for (LONG index = 0 ; index < total ; ++index) {
-        SFTBOX_CELLINFOPARM CellParm;
         TCHAR szFont[LF_FACESIZE];
-
         if (m_Fonts.GetTextLength(index, 0) >= LF_FACESIZE)
             continue;
         m_Fonts.GetText(index, 0, szFont);
         m_Fonts.SetText(index, 1, szFont);
-
-        // the font handle is saved as cell font and deleted in FontsDeleteCallback
-        CellParm.index = index;
-        CellParm.iCol = 1;
-        m_Fonts.GetCellInfo(&CellParm);
-        CellParm.Cell.hFont = CreateFont(tm.tmHeight-1, 0, 0, 0, FW_NORMAL, 0, 0, 0,
-                    DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DRAFT_QUALITY, 0x4|DEFAULT_PITCH, szFont);
-        m_Fonts.SetCellInfo(&CellParm);
     }
+    SetSampleFonts();
 
     SortFonts();
-
-    // Make column widths optimal
-    m_Fonts.MakeColumnOptimal(-1, 0);
-    // recalc best width for horizontal scrolling
-    m_Fonts.RecalcHorizontalExtent(-1);
 
     // Select a font
     if (m_Fonts.SelectStringExact(-1, 0, _T("Segoe UI"), FALSE) < 0) {
@@ -300,7 +319,7 @@ void CMainDlg::PaintSample()
             size = 10;
 
         // convert the point size to the actual size
-        size = MulDiv(size, dc.GetDeviceCaps(LOGPIXELSY), 72);
+        size = MulDiv(size, m_Fonts.GetDPI(), 72);
 
         // Create the font and draw the sample
         CFont sampleFont;
@@ -315,10 +334,21 @@ void CMainDlg::PaintSample()
 /////////////////////////////////////////////////////////////////////////////
 // Combo box setup
 
+static void SetScaling(CSftBox& box)
+{
+    // Column widths, heights and the pictures for the font type are for 96 DPI
+    box.SetPixelScaling(SFTBOX_PIXELSCALING_STRETCH);
+    box.SetImageScaling(SFTBOX_IMAGESCALING_STRETCH);
+}
+
 void CMainDlg::InitControls()
 {
     SFTBOX_COLUMN aCols[2];
     SFTBOX_DELETEPARM Parm;
+
+    SetScaling(m_Fonts);
+    SetScaling(m_Style);
+    SetScaling(m_Sizes);
 
     // FONT NAMES combo box
     m_Fonts.SetSelectionStyle(SFTBOX_SELECTION_CELL1);
@@ -369,9 +399,15 @@ void CMainDlg::EqualizeHeights()
     // The height of a combo box follows the height of its items. The font
     // names have a picture and the sizes an edit portion, so use the
     // largest item height as minimum height in all three.
+    m_Fonts.SetItemHeightMinMax(-1, 0, 0);
+    m_Style.SetItemHeightMinMax(-1, 0, 0);
+    m_Sizes.SetItemHeightMinMax(-1, 0, 0);
     int height = m_Fonts.GetItemHeight(-1);
     height = max(height, m_Style.GetItemHeight(-1));
     height = max(height, m_Sizes.GetItemHeight(-1));
+    // the item height is in pixels, the minimum height for 96 DPI, rounded up
+    int dpi = m_Fonts.GetDPI();
+    height = (height * 96 + dpi - 1) / dpi;
     m_Fonts.SetItemHeightMinMax(-1, height, 0);
     m_Style.SetItemHeightMinMax(-1, height, 0);
     m_Sizes.SetItemHeightMinMax(-1, height, 0);
@@ -409,6 +445,21 @@ void CMainDlg::OnPaint()
 {
     CDialog::OnPaint();
     PaintSample();
+}
+
+LRESULT CMainDlg::OnDpiChanged(WPARAM wParam, LPARAM lParam)
+{
+    // the dialog was moved to a monitor with another DPI
+    PostMessage(WM_APP_DPICHANGED);     // after the controls have changed too
+    return Default();
+}
+
+LRESULT CMainDlg::OnAppDpiChanged(WPARAM wParam, LPARAM lParam)
+{
+    SetSampleFonts();
+    EqualizeHeights();
+    Invalidate();
+    return 0;
 }
 
 void CMainDlg::OnFontsSelChange()

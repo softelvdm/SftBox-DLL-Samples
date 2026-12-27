@@ -16,6 +16,13 @@
 
 #include "resource.h"                   // application resources
 
+#ifndef WM_DPICHANGED
+#define WM_DPICHANGED       0x02E0
+#endif
+#define WM_APP_DPICHANGED   (WM_APP + 1)
+
+#define SAMPLE_HEIGHT       15          // height of the font samples in the list, for 96 DPI
+
 /**********************************************************************/
 /*                              Globals                               */
 /**********************************************************************/
@@ -138,11 +145,42 @@ static void SortSizes(void)
 /*                            Data Routines                           */
 /**********************************************************************/
 
+// The second column shows each font name using the font itself. The font handle
+// is saved as cell font and deleted in FontsDeleteCallback.
+static void SetSampleFonts(void)
+{
+    LONG index, total = SftBox_GetCount(m_hwndFonts);
+    int height = MulDiv(SAMPLE_HEIGHT, SftBox_GetDPI(m_hwndFonts), 96);
+
+    for (index = 0 ; index < total ; ++index) {
+        SFTBOX_CELLINFOPARM CellParm;
+        TCHAR szFont[LF_FACESIZE];
+        HFONT hOldFont;
+
+        if (SftBox_GetTextLength(m_hwndFonts, index, 0) >= LF_FACESIZE)
+            continue;
+        SftBox_GetText(m_hwndFonts, index, 0, szFont);
+
+        CellParm.index = index;
+        CellParm.iCol = 1;
+        SftBox_GetCellInfo(m_hwndFonts, &CellParm);
+        hOldFont = CellParm.Cell.hFont;
+        CellParm.Cell.hFont = CreateFont(height, 0, 0, 0, FW_NORMAL, 0, 0, 0,
+                    DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DRAFT_QUALITY, 0x4|DEFAULT_PITCH, szFont);
+        SftBox_SetCellInfo(m_hwndFonts, &CellParm);
+        if (hOldFont)
+            DeleteObject(hOldFont);
+    }
+
+    // Make column widths optimal
+    SftBox_MakeColumnOptimal(m_hwndFonts, -1, 0);
+    // recalc best width for horizontal scrolling
+    SftBox_RecalcHorizontalExtent(m_hwndFonts, -1);
+}
+
 static void AddFonts(void)
 {
     LONG index, total;
-    TEXTMETRIC tm;
-    HDC hDC;
 
     // clear (in case of refresh)
     SftBox_ResetContent(m_hwndFonts);
@@ -151,37 +189,17 @@ static void AddFonts(void)
     // printer, the fonts of the display are added.
     SftBox_Fonts(m_hwndFonts, -1, TRUE, m_hDC, SFTBOX_FONT_ALL);
 
-    // Get the default font height
-    hDC = GetDC(m_hwndFonts);
-    GetTextMetrics(hDC, &tm);
-    ReleaseDC(m_hwndFonts, hDC);
-
-    // The second column shows each font name using the font itself
     total = SftBox_GetCount(m_hwndFonts);
     for (index = 0 ; index < total ; ++index) {
-        SFTBOX_CELLINFOPARM CellParm;
         TCHAR szFont[LF_FACESIZE];
-
         if (SftBox_GetTextLength(m_hwndFonts, index, 0) >= LF_FACESIZE)
             continue;
         SftBox_GetText(m_hwndFonts, index, 0, szFont);
         SftBox_SetText(m_hwndFonts, index, 1, szFont);
-
-        // the font handle is saved as cell font and deleted in FontsDeleteCallback
-        CellParm.index = index;
-        CellParm.iCol = 1;
-        SftBox_GetCellInfo(m_hwndFonts, &CellParm);
-        CellParm.Cell.hFont = CreateFont(tm.tmHeight-1, 0, 0, 0, FW_NORMAL, 0, 0, 0,
-                    DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DRAFT_QUALITY, 0x4|DEFAULT_PITCH, szFont);
-        SftBox_SetCellInfo(m_hwndFonts, &CellParm);
     }
+    SetSampleFonts();
 
     SortFonts();
-
-    // Make column widths optimal
-    SftBox_MakeColumnOptimal(m_hwndFonts, -1, 0);
-    // recalc best width for horizontal scrolling
-    SftBox_RecalcHorizontalExtent(m_hwndFonts, -1);
 
     // Select a font
     if (SftBox_SelectStringExact(m_hwndFonts, -1, 0, TEXT("Segoe UI"), FALSE) < 0) {
@@ -301,7 +319,7 @@ static void PaintSample(HWND hwndDlg, HWND hwndCtl)
             size = 10;
 
         // convert the point size to the actual size
-        size = MulDiv(size, GetDeviceCaps(hDC, LOGPIXELSY), 72);
+        size = MulDiv(size, SftBox_GetDPI(m_hwndFonts), 72);
 
         // Create the font and draw the sample
         hFont = CreateFont(-size, 0, 0, 0, weight, (BYTE) fItalic, 0, 0,
@@ -332,10 +350,21 @@ static void InitColumn(LPSFTBOX_COLUMN lpCol, int position, int width, LPCTSTR l
     lpCol->realPos = lpCol->dispPos = position;
 }
 
+static void SetScaling(HWND hwndBox)
+{
+    // Column widths, heights and the pictures for the font type are for 96 DPI
+    SftBox_SetPixelScaling(hwndBox, SFTBOX_PIXELSCALING_STRETCH);
+    SftBox_SetImageScaling(hwndBox, SFTBOX_IMAGESCALING_STRETCH);
+}
+
 static void InitControls(void)
 {
     SFTBOX_COLUMN aCols[2];
     SFTBOX_DELETEPARM Parm;
+
+    SetScaling(m_hwndFonts);
+    SetScaling(m_hwndStyle);
+    SetScaling(m_hwndSizes);
 
     // FONT NAMES combo box
     SftBox_SetSelectionStyle(m_hwndFonts, SFTBOX_SELECTION_CELL1);
@@ -386,9 +415,17 @@ static void EqualizeHeights(void)
     // The height of a combo box follows the height of its items. The font
     // names have a picture and the sizes an edit portion, so use the
     // largest item height as minimum height in all three.
-    int height = SftBox_GetItemHeight(m_hwndFonts, -1);
+    int height;
+    int dpi = SftBox_GetDPI(m_hwndFonts);
+
+    SftBox_SetItemHeightMinMax(m_hwndFonts, -1, 0, 0);
+    SftBox_SetItemHeightMinMax(m_hwndStyle, -1, 0, 0);
+    SftBox_SetItemHeightMinMax(m_hwndSizes, -1, 0, 0);
+    height = SftBox_GetItemHeight(m_hwndFonts, -1);
     height = max(height, SftBox_GetItemHeight(m_hwndStyle, -1));
     height = max(height, SftBox_GetItemHeight(m_hwndSizes, -1));
+    // the item height is in pixels, the minimum height for 96 DPI, rounded up
+    height = (height * 96 + dpi - 1) / dpi;
     SftBox_SetItemHeightMinMax(m_hwndFonts, -1, height, 0);
     SftBox_SetItemHeightMinMax(m_hwndStyle, -1, height, 0);
     SftBox_SetItemHeightMinMax(m_hwndSizes, -1, height, 0);
@@ -419,6 +456,15 @@ INT_PTR CALLBACK MainDialogProc(HWND hwndDlg, UINT msg, WPARAM wParam, LPARAM lP
     case WM_DESTROY:
         ClearHDC();
         break;
+
+    case WM_DPICHANGED:                 // the dialog was moved to a monitor with another DPI
+        PostMessage(hwndDlg, WM_APP_DPICHANGED, 0, 0);// after the controls have changed too
+        break;
+    case WM_APP_DPICHANGED:
+        SetSampleFonts();
+        EqualizeHeights();
+        InvalidateRect(hwndDlg, NULL, TRUE);
+        return TRUE;
 
     case WM_COMMAND: {
         HWND hwndCtl = (HWND) lParam;
