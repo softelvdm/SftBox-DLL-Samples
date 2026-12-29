@@ -33,7 +33,7 @@ The documentation's [Samples](https://softelvdm.com/Documentation/SftBox%20DLL%2
 
 ## Building the samples
 
-1. Install SftBox/DLL from the [product page](https://softelvdm.com/Store/Product-Detail/Name/SftBox%20DLL%206%200?ProductId=3127); the free trial works. Setup installs the product in `C:\Program Files (x86)\Softelvdm\SftBox DLL 6.0`, where the sample projects find its `Include` and `Lib` folders, and installs the DLLs in the Windows system folder, so the samples run as built.
+1. Install SftBox/DLL from the [product page](https://softelvdm.com/Store/Product-Detail/Name/SftBox%20DLL%206%200?ProductId=3127). The free trial works. Setup installs the product in `C:\Program Files (x86)\Softelvdm\SftBox DLL 6.0`, where the sample projects find its `Include` and `Lib` folders, and installs the DLLs in the Windows system folder, so the samples run as built.
 2. Open a sample's `.sln` file in Visual Studio 2022 or later and run it. Each project builds 32-bit (Win32) and 64-bit (x64) applications.
 
 If the product is installed in another folder, set the `SftBoxDLLDir` environment variable to that folder, or change the default in `Directory.Build.props`.
